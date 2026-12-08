@@ -177,7 +177,7 @@ export function formatTime(time: string, addSeconds: boolean = false): string {
 
     return `${formattedHour}:${mm} ${ampm}`;
   } catch (e) {
-    return e.message ?? "Invalid Time";
+    return (e as Error).message ?? "Invalid Time";
   }
 }
 
@@ -195,8 +195,17 @@ export const pixelsToMillimeters = (px: number): number => {
  * @param mm Millimeters value
  * @returns Value in pixels
  */
-export const millimetersToPixels = (mm: number): number => {
-  return mm * (96 / 25.4);
+export const millimetersToPixels = (mm: number, dpi: number = 96): number => {
+  return Math.round(mm * (dpi / 25.4));
+};
+
+/**
+ * Converts millimeters to dots
+ * @param mm Millimeters value
+ * @returns Value in dots
+ */
+export const millimetersToDots = (mm: number, dpi: number = 203): number => {
+  return Math.round((mm * dpi) / 25.4);
 };
 
 /**
@@ -213,46 +222,198 @@ export const startTimer = (label: string) => {
   };
 };
 
-export async function convertImageToEscPos(image: Buffer, widthPx: number) {
 
-  const processed = await sharp(image)
-    .resize(widthPx, null, {
-      fit: "contain",
-      kernel: sharp.kernel.nearest, // 👈 evita blur (CRÍTICO)
-    })
-    .grayscale()
-    .threshold(140) // 👈 binarización simple (MEJOR que Floyd)
-    .raw()
-    .toBuffer();
-
-  const widthBytes = widthPx / 8;
-  const height = Math.floor(processed.length / widthPx);
-
-  const header = Buffer.from([
-    0x1D, 0x76, 0x30, 0x00,
-    widthBytes & 0xff,
-    (widthBytes >> 8) & 0xff,
-    height & 0xff,
-    (height >> 8) & 0xff,
-  ]);
-
-  const output = [header];
-
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < widthPx; x += 8) {
-
-      let byte = 0;
-
-      for (let b = 0; b < 8; b++) {
-        const idx = (y * widthPx) + (x + b);
-        if (processed[idx] === 0) {
-          byte |= (1 << (7 - b));
-        }
-      }
-
-      output.push(Buffer.from([byte]));
-    }
+export async function convertImageToEscPos(
+  image: Buffer,
+  widthPx: number,
+): Promise<Buffer> {
+  if (!image?.length) {
+    throw new Error('La imagen está vacía');
   }
 
-  return Buffer.concat(output);
+  if (!Number.isFinite(widthPx) || widthPx <= 0) {
+    throw new Error(`Ancho inválido: ${widthPx}`);
+  }
+
+  // Android: (printerWidthPx / 8) * 8
+  const width = Math.floor(widthPx / 8) * 8;
+  const rowBytes = width / 8;
+
+  // Escalar imagen y obtener RGB.
+  const { data, info } = await sharp(image)
+    .flatten({ background: '#FFFFFF' })
+    .resize({
+      width,
+      kernel: sharp.kernel.linear,
+    })
+    .removeAlpha()
+    .toColourspace('srgb')
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const height = info.height;
+
+  if (info.width !== width || info.channels < 3) {
+    throw new Error('Formato de imagen inesperado');
+  }
+
+  if (height > 65535 || rowBytes > 65535) {
+    throw new Error('Imagen demasiado grande para GS v 0');
+  }
+
+  console.log('Imagen procesada:', {
+    width: info.width,
+    height,
+    channels: info.channels,
+    bytes: data.length,
+  });
+
+  // Parámetros iguales a Android.
+  const gamma = 0.7;
+  const threshold = 120;
+  const errorReduction = 0.8;
+
+  const imageData = Buffer.alloc(rowBytes * height);
+
+  // Floyd-Steinberg: errores de fila actual y siguiente.
+  let currentError = new Float32Array(width);
+  let nextError = new Float32Array(width);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const pixelIndex = (y * width + x) * info.channels;
+
+      const r = data[pixelIndex];
+      const g = data[pixelIndex + 1];
+      const b = data[pixelIndex + 2];
+
+      // Misma luminancia que Android.
+      let gray =
+        0.299 * r +
+        0.587 * g +
+        0.114 * b;
+
+      gray /= 255;
+
+      // Corrección gamma.
+      gray = Math.pow(gray, gamma) * 255;
+
+      // Aplicar error acumulado.
+      gray += currentError[x];
+
+      // Decidir si el píxel es negro.
+      const isBlack = gray < threshold;
+
+      const quantError = gray - (isBlack ? 0 : 255);
+
+      if (isBlack) {
+        const byteIndex = y * rowBytes + Math.floor(x / 8);
+        const bitPosition = 7 - (x % 8);
+
+        imageData[byteIndex] |= 1 << bitPosition;
+      }
+
+      // Propagar error: Floyd-Steinberg.
+      const error = quantError * errorReduction;
+
+      if (x + 1 < width) {
+        currentError[x + 1] += error * 7 / 16;
+      }
+
+      if (y + 1 < height) {
+        if (x > 0) {
+          nextError[x - 1] += error * 3 / 16;
+        }
+
+        nextError[x] += error * 5 / 16;
+
+        if (x + 1 < width) {
+          nextError[x + 1] += error * 1 / 16;
+        }
+      }
+    }
+
+    // Pasar a la siguiente fila.
+    currentError = nextError;
+    nextError = new Float32Array(width);
+  }
+
+  // Cabecera ESC/POS GS v 0.
+  const header = Buffer.from([
+    0x1D,
+    0x76,
+    0x30,
+    0x00,
+    rowBytes & 0xFF,
+    (rowBytes >> 8) & 0xFF,
+    height & 0xFF,
+    (height >> 8) & 0xFF,
+  ]);
+
+  // Comando completo.
+  return Buffer.concat([
+    header,
+    imageData,
+    Buffer.from([0x0A]),
+  ]);
+}
+
+
+export function generateEscPosText(): Buffer {
+  const commands: number[] = [];
+
+  // Inicializar impresora
+  commands.push(0x1B, 0x40);
+
+  // Centrar texto
+  commands.push(0x1B, 0x61, 0x01);
+
+  // Negrita activada
+  commands.push(0x1B, 0x45, 0x01);
+
+  commands.push(
+    ...Buffer.from('PRUEBA DE IMPRESION\n', 'ascii'),
+  );
+
+  // Negrita desactivada
+  commands.push(0x1B, 0x45, 0x00);
+
+  // Alinear izquierda
+  commands.push(0x1B, 0x61, 0x00);
+
+  commands.push(
+    ...Buffer.from('--------------------------------\n', 'ascii'),
+  );
+
+  commands.push(
+    ...Buffer.from('Prueba de comunicacion USB\n', 'ascii'),
+  );
+
+  commands.push(
+    ...Buffer.from('Protocolo: ESC/POS\n', 'ascii'),
+  );
+
+  commands.push(
+    ...Buffer.from('Backend: Node.js\n', 'ascii'),
+  );
+
+  commands.push(
+    ...Buffer.from('Impresora: USB\n', 'ascii'),
+  );
+
+  commands.push(
+    ...Buffer.from('--------------------------------\n', 'ascii'),
+  );
+
+  // Centrar mensaje final
+  commands.push(0x1B, 0x61, 0x01);
+
+  commands.push(
+    ...Buffer.from('IMPRESION CORRECTA\n', 'ascii'),
+  );
+
+  // Alimentar papel
+  commands.push(0x1B, 0x64, 0x04);
+
+  return Buffer.from(commands);
 }

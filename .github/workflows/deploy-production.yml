@@ -18,20 +18,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Create .env file
-        run: |
-          cat > .env <<EOL
-          NODE_ENV="${{secrets.NODE_ENV}}"
-          PORT="${{secrets.PORT}}"
-          APP_URL="${{secrets.APP_URL}}"
-          CORS_ORIGIN="${{secrets.CORS_ORIGIN}}"
-          AWS_REGION_S3="${{secrets.AWS_REGION_S3}}"
-          AWS_ACCESS_KEY_ID_S3="${{secrets.AWS_ACCESS_KEY_ID_S3}}"
-          AWS_SECRET_ACCESS_KEY_S3="${{secrets.AWS_SECRET_ACCESS_KEY_S3}}"
-          PDF_BUCKET="${{secrets.PDF_BUCKET}}"
-          RABBITMQ_HOSTS="${{secrets.RABBITMQ_HOSTS}}"
-          EOL
-
       - name: Build Docker image
         run: docker compose -f docker-compose.build.yml build
 
@@ -63,6 +49,22 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
+
+      - name: Create .env file
+        run: |
+          cat > .env <<EOL
+          NODE_ENV="${{secrets.NODE_ENV}}"
+          PORT="${{secrets.PORT}}"
+          APP_URL="${{secrets.APP_URL}}"
+          CORS_ORIGIN="${{secrets.CORS_ORIGIN}}"
+
+          AWS_REGION_S3="${{secrets.AWS_REGION_S3}}"
+          AWS_ACCESS_KEY_ID_S3="${{secrets.AWS_ACCESS_KEY_ID_S3}}"
+          AWS_SECRET_ACCESS_KEY_S3="${{secrets.AWS_SECRET_ACCESS_KEY_S3}}"
+          PDF_BUCKET="${{secrets.PDF_BUCKET}}"
+          
+          RABBITMQ_HOSTS="${{secrets.RABBITMQ_HOSTS}}"
+          EOL
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v2

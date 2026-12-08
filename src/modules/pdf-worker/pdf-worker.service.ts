@@ -1,13 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { Inject } from '@nestjs/common';
-import { CreatePdfWorkerDto } from './dto/create-pdf-worker.dto';
-import { SizePrint } from 'src/common/enums/size.enum';
-import { currentDate, currentTime, formatDecimal } from 'src/helper/utils.helper';
-import { generatePDF, generatePDFFromHTML } from 'src/helper/pdf.helper';
+import { generatePDFFromHTML } from 'src/helper/pdf.helper';
 import { uploadPdfToS3 } from 'src/helper/s3.helper';
-import { getIcon, getStyle } from 'src/config/assets.config';
-import axios from 'axios';
 import { CATALOG_NAME_QUEUE, CATALOG_PDF_COMPLETED_PATTERN } from 'src/constants/queues';
 import PdfOptions from 'src/common/dto/pdf-options.dto';
 

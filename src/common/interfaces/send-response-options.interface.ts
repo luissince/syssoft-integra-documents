@@ -14,7 +14,7 @@ export interface SendPdfResponseOptions {
   fileName: string;
 
   /** Output file type */
-  type?: 'pdf' | 'jpeg' | 'png' | 'jpg';
+  type?: 'pdf' | 'jpeg' | 'png';
 
   /** Force browser download */
   download?: boolean;

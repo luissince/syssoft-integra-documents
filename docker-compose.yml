@@ -3,6 +3,8 @@ services:
     image: ${IMAGE_NAME}
     container_name: ${CONTAINER_NAME}
     command: node dist/main.js
+    env_file:
+      - .env
     restart: always
     ports:
       - "3000:80"
@@ -13,6 +15,8 @@ services:
     image: ${IMAGE_NAME}
     container_name: "${CONTAINER_NAME}-worker"
     command: node dist/main.worker.js
+    env_file:
+      - .env
     restart: always
     networks:
       - luis

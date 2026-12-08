@@ -163,6 +163,73 @@ export const generatePDFFromHTML = async ({
       margin: margin,
     };
 
+    let screenshotOptions: any = {};
+
+    const html = `<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="http://127.0.0.1:5002/public/css/style.css">
+    <title>VENTA N002-009733 - PUBLICO GENERAL</title>
+  </head>
+  <body>
+    <main class="pl-10 pr-10 pt-10 pb-10">
+      <div class="text-center pb-10">
+        <img width="100" src="https://storage.googleapis.com/imagenes-4fbc1.appspot.com/20548033030/1736174689064_i6i06nw.jpg" class="mb-5" />
+        <br />
+        <h2 class="font-weight-bold text-uppercase"> INVERCIONES LEONARDO ENRIQUE ARRIOLA TICLLA S.A.C. </h2>
+        <p>RUC: 20548033030</p>
+      </div>
+
+      <div class="border-1 border-dashed"></div>
+
+      <div class="text-center pt-5 pb-5">
+        <p class="font-weight-bold text-uppercase font-size-13">NOTA DE VENTA</p>
+        <p class="font-weight-bold font-size-13">N002-9733</p>
+      </div>
+
+      <div class="pt-5 pb-5">
+        <p><span class="font-weight-bold">Fecha de Emisión: </span> 02/11/2026 19:31:08</p>
+        <p><span class="font-weight-bold">Cliente:</span> PUBLICO GENERAL</p>
+        <p><span class="font-weight-bold">RUC / DNI:</span> 0</p>
+        <p><span class="font-weight-bold">Dirección:</span> </p>
+        <p><span class="font-weight-bold">Forma de Pago:</span> CONTADO</p>
+      </div>
+
+      <div class="border-1 border-dashed"></div>
+
+      <div>
+        <table class="table">
+          <thead>
+              <tr>
+                  <th width="5%" class="text-center"><p>Cant.</p></th>
+                  <th width="30%" class="text-center"><p>Producto</p></th>
+                  <th width="10%" class="text-center"><p>Precio</p></th>
+                  <th width="10%" class="text-right"><p>Importe</p></th>
+              </tr>
+          </thead>
+          <tbody>
+              <tr>
+                  <td class="text-center"><p>1.00</p></td>
+                  <td class="text-left"><p>LIMPIA TAPIZ  650 ML ESPUMA</p></td>
+                  <td class="text-center"><p>10.00</p></td>
+                  <td class="text-right"><p>10.00</p></td>
+              </tr>
+
+              <tr>
+                  <td class="text-center"><p>1.00</p></td>
+                  <td class="text-left"><p>AMBIENTADOR JUST LIQUIDO 120 ML</p></td>
+                  <td class="text-center"><p>7.00</p></td>
+                  <td class="text-right"><p>7.00</p></td>
+              </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>`;
+
     await page.setContent(htmlContent, {
       waitUntil: 'networkidle',
       timeout: timeout,
@@ -179,6 +246,8 @@ export const generatePDFFromHTML = async ({
       pdfOptions.format = PAPER_CONFIG[paper.paperType].format;
       pdfOptions.width = `${PAPER_CONFIG[paper.paperType].width}mm`;
       pdfOptions.height = `${PAPER_CONFIG[paper.paperType].height}mm`;
+
+      
     } if (paper.paperType === PaperType.CUSTOM) {
       pdfOptions.width = `${paper.width}mm`;
       pdfOptions.height = `${paper.height}mm`;
@@ -191,6 +260,10 @@ export const generatePDFFromHTML = async ({
 
       pdfOptions.width = `${widthMm}mm`;
       pdfOptions.height = `${heightMm}mm`;
+
+      if (outputType !== 'pdf') {
+        await page.setViewportSize({ width: widthPx, height: heightPx });
+      }
     }
 
     if (outputType === 'pdf') {
@@ -201,7 +274,7 @@ export const generatePDFFromHTML = async ({
       type: outputType,
       fullPage: true,
       scale: 'device',
-      quality: 100,
+      quality: outputType === 'jpeg' ? 95 : undefined,
       omitBackground: false,
     });
 
