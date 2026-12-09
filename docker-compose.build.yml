@@ -1,6 +1,6 @@
 services:
   app:
-    image: documents
     build:
       context: .
       dockerfile: Dockerfile
+    image: documents

@@ -28,10 +28,6 @@ export function sendPdfResponse({
       contentType = 'image/png';
       extension = 'png';
       break;
-    case 'jpg':
-      contentType = 'image/jpeg';
-      extension = 'jpg';
-      break;
     default:
       contentType = 'application/pdf';
       extension = 'pdf';
@@ -126,7 +122,7 @@ export function sendEscPosResponse({
   // opcional (debug / descarga manual)
   res.setHeader(
     'Content-Disposition',
-    `inline; filename="${encodedFileName}.bin"`
+    `attachment; filename="${encodedFileName}.bin"`
   );
 
   res.setHeader('Content-Length', buffer.byteLength);

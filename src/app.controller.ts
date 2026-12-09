@@ -29,7 +29,7 @@ export class AppController {
   async htmlToPdf(@Res() res: Response, @Body() body: PdfOptions) {
     try {
       const buffer: Uint8Array = await this.appService.htmlToPdf(body);
-      return sendPdfResponse({ res, buffer, fileName: body.title, download: body.download });
+      return sendPdfResponse({ res, buffer, fileName: body.title, download: body.download, type: body.outputType });
     } catch (error) {
       throw new HttpException((error as Error).message, HttpStatus.INTERNAL_SERVER_ERROR,);
     }
@@ -39,6 +39,7 @@ export class AppController {
   async htmlToEscPos(@Res() res: Response, @Body() body: PdfOptions) {
     try {
       const buffer: Uint8Array = await this.appService.htmlToEscPos(body);
+
       return sendEscPosResponse({ res, buffer, fileName: body.title, });
     } catch (error) {
       throw new HttpException((error as Error).message, HttpStatus.INTERNAL_SERVER_ERROR,);

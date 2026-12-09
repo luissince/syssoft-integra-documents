@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { generatePDFFromHTML } from './helper/pdf.helper';
 import PdfOptions from './common/dto/pdf-options.dto';
 import { PAPER_CONFIG, PaperType } from './common/dto/paper.dto';
-import { convertImageToEscPos, millimetersToPixels } from './helper/utils.helper';
+import { convertImageToEscPos, generateEscPosText, millimetersToPixels } from './helper/utils.helper';
 
 @Injectable()
 export class AppService {
@@ -21,6 +21,7 @@ export class AppService {
 
     const buffer: Buffer = await generatePDFFromHTML(body);
     const escPosBuffer: Uint8Array = await convertImageToEscPos(buffer, widthPx);
+    // const escPosBuffer: Uint8Array = generateEscPosText();
     return escPosBuffer;
   }
 
