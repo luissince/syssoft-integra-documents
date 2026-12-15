@@ -8,6 +8,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 @Module({
   controllers: [PdfWorkerController],
   providers: [PdfWorkerService],
+   exports: [PdfWorkerService],
   imports: [
     ClientsModule.registerAsync([
       {

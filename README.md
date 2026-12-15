@@ -5,11 +5,11 @@
 [![Playwright](https://img.shields.io/badge/Playwright-1.47.2-blue.svg)](https://playwright.dev/)
 [![License](https://img.shields.io/badge/License-UNLICENSED-orange.svg)](LICENSE)
 
-> **Microservicio especializado en la generación automática de documentos PDF y Excel a partir de datos de APIs REST**
+> **Microservicio especializado en la generación automática de documentos PDF a partir de datos de APIs REST**
 
 ## 🎯 Descripción del Proyecto
 
-**SysSoft Integra Documents** es un microservicio robusto y escalable construido con **NestJS** que se encarga de transformar datos de APIs REST en documentos profesionales en formato PDF y Excel. Utiliza **Playwright** para renderizado HTML a PDF y **ExcelJS** para la generación de hojas de cálculo.
+**SysSoft Integra Documents** es un microservicio robusto y escalable construido con **NestJS** que se encarga de transformar datos de APIs REST en documentos profesionales en formato PDF. Utiliza **Playwright** para renderizado HTML a PDF.
 
 ### ✨ Características Principales
 
@@ -32,12 +32,12 @@
                                 ▼                        ▼
                        ┌──────────────────┐    ┌─────────────────┐
                        │  Business Logic  │    │  Playwright     │
-                       │  (Service Layer) │    │  + ExcelJS      │
+                       │  (Service Layer) │    │                 │
                        └──────────────────┘    └─────────────────┘
                                 │                        │
                                 ▼                        ▼
                        ┌──────────────────┐    ┌─────────────────┐
-                       │  Data Models     │    │  PDF/Excel      │
+                       │  Data Models     │    │  PDF            │
                        │  (DTOs)          │    │  Output         │
                        └──────────────────┘    └─────────────────┘
 ```
@@ -50,7 +50,6 @@
 
 ### Generación de Documentos
 - **[Playwright 1.47.2](https://playwright.dev/)** - Automatización de navegadores para PDF
-- **[ExcelJS 4.4.0](https://github.com/exceljs/exceljs)** - Generación de archivos Excel
 - **[EJS 3.1.10](https://ejs.co/)** - Motor de plantillas HTML
 
 ### Utilidades
@@ -417,7 +416,6 @@ newgrp docker
 
 - [NestJS Documentation](https://docs.nestjs.com/)
 - [Playwright Documentation](https://playwright.dev/docs/intro)
-- [ExcelJS Documentation](https://github.com/exceljs/exceljs)
 - [EJS Documentation](https://ejs.co/)
 
 ## 📄 Licencia

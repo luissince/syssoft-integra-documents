@@ -10,20 +10,18 @@ import { TransactionService } from './transaction.service';
 import { ApiTags } from '@nestjs/swagger';
 import { generatePDF } from 'src/helper/pdf.helper';
 import { Response } from 'express';
-import { Workbook } from 'exceljs';
 import { InvoicesTransactionDto } from './dto/invoices-transaction.dto';
 import { SizePaper, SizePrint } from 'src/common/enums/size.enum';
 import { ReportsTransactionDto } from './dto/reports-transaction.dto';
 import { formatDate, formatDecimal } from 'src/helper/utils.helper';
 import {
-  sendExcelResponse,
   sendPdfResponse,
 } from 'src/handlers/pdf-response.handler';
 
 @ApiTags('Transaction')
 @Controller('transaction')
 export class TransactionController {
-  constructor(private readonly transactionService: TransactionService) {}
+  constructor(private readonly transactionService: TransactionService) { }
 
   @Post('pdf/invoices')
   async pdfInvoices(
@@ -52,7 +50,7 @@ export class TransactionController {
       sendPdfResponse({ res, buffer, fileName: data.title });
     } catch (error) {
       throw new HttpException(
-        error.message || 'Error al generar el PDF',
+        (error as Error).message || 'Error al generar el PDF',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -86,47 +84,7 @@ export class TransactionController {
       sendPdfResponse({ res, buffer, fileName: data.title });
     } catch (error) {
       throw new HttpException(
-        error.message || 'Error al generar el PDF',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Post('excel')
-  async excel(@Res() res: Response) {
-    try {
-      const fileName = 'COMPRA';
-
-      // Crear un nuevo libro de trabajo
-      const workbook = new Workbook();
-      const worksheet = workbook.addWorksheet('Mi Hoja');
-
-      // Añadir encabezados
-      worksheet.columns = [
-        { header: 'Nombre', key: 'name', width: 30 },
-        { header: 'Edad', key: 'age', width: 10 },
-        { header: 'Email', key: 'email', width: 50 },
-      ];
-
-      // Añadir datos
-      worksheet.addRow({
-        name: 'Juan Pérez',
-        age: 30,
-        email: 'juan@example.com',
-      });
-      worksheet.addRow({
-        name: 'María López',
-        age: 25,
-        email: 'maria@example.com',
-      });
-
-      const buffer: ArrayBuffer = await workbook.xlsx.writeBuffer();
-
-      // Enviar el archivo
-      sendExcelResponse({ res, buffer, fileName });
-    } catch (error) {
-      throw new HttpException(
-        error.message || 'Error al generar el PDF',
+        (error as Error).message || 'Error al generar el PDF',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

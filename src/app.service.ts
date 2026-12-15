@@ -1,32 +1,48 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { generatePDFFromHTML } from './helper/pdf.helper';
 import PdfOptions from './common/dto/pdf-options.dto';
 import { PAPER_CONFIG, PaperType } from './common/dto/paper.dto';
 import { convertImageToEscPos, generateEscPosText, millimetersToPixels } from './helper/utils.helper';
+import { PdfWorkerService } from './modules/pdf-worker/pdf-worker.service';
 
 @Injectable()
 export class AppService {
-  getDescription(): string {
-    return 'API de generación de pdf o archivos excel';
-  }
+    private readonly logger = new Logger(AppService.name);
 
-  async htmlToPdf(body: PdfOptions): Promise<Uint8Array> {
-    return await generatePDFFromHTML(body);
-  }
+    constructor(
+        private readonly pdfWorkerService: PdfWorkerService,
+    ) { }
 
-  async htmlToEscPos(body: PdfOptions): Promise<Uint8Array> {
-    const widthMm = PAPER_CONFIG[body.paper.paperType].width
-      ?? body.paper.width;
-    const widthPx = Math.round(millimetersToPixels(widthMm));
+    getDescription(): string {
+        return 'API de generación de pdf o archivos excel';
+    }
 
-    const buffer: Buffer = await generatePDFFromHTML(body);
-    const escPosBuffer: Uint8Array = await convertImageToEscPos(buffer, widthPx);
-    // const escPosBuffer: Uint8Array = generateEscPosText();
-    return escPosBuffer;
-  }
+    async htmlToPdf(body: PdfOptions): Promise<Uint8Array> {
+        return await generatePDFFromHTML(body);
+    }
 
-  async pdfTest(): Promise<Uint8Array> {
-    const template = `
+    htmlToPdfInBackground(body: PdfOptions): void {
+        void this.pdfWorkerService.create(body).catch(error => {
+            this.logger.error(
+                'Error procesando PDF en segundo plano',
+                error,
+            );
+        });
+    }
+
+    async htmlToEscPos(body: PdfOptions): Promise<Uint8Array> {
+        const widthMm = PAPER_CONFIG[body.paper.paperType].width
+            ?? body.paper.width;
+        const widthPx = Math.round(millimetersToPixels(widthMm));
+
+        const buffer: Buffer = await generatePDFFromHTML(body);
+        const escPosBuffer: Uint8Array = await convertImageToEscPos(buffer, widthPx);
+        // const escPosBuffer: Uint8Array = generateEscPosText();
+        return escPosBuffer;
+    }
+
+    async pdfTest(): Promise<Uint8Array> {
+        const template = `
         <!DOCTYPE html>
         <html lang="es">
         <head>
@@ -255,18 +271,18 @@ export class AppService {
         </body>
         </html>`;
 
-    const params: PdfOptions = {
-      ...PdfOptions,
-      htmlContent: template,
-      paper: {
-        paperType: PaperType.A4
-      },
-      outputType: 'pdf'
-    };
+        const params: PdfOptions = {
+            ...PdfOptions,
+            htmlContent: template,
+            paper: {
+                paperType: PaperType.A4
+            },
+            outputType: 'pdf'
+        };
 
-    const buffer: Uint8Array = await generatePDFFromHTML(params);
+        const buffer: Uint8Array = await generatePDFFromHTML(params);
 
-    return buffer;
-  }
+        return buffer;
+    }
 
 }
