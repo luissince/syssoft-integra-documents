@@ -1,5 +1,5 @@
 # 1 - Etapa de construcción
-FROM node:20-alpine AS builder
+FROM node:20-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # 2 - Etapa de producción
-FROM node:20-alpine AS runner
+FROM node:20-bookworm-slim AS runner
 
 RUN npx playwright@1.51.0 install --with-deps chromium
 
