@@ -2,6 +2,8 @@
 import { Margin } from '../interfaces/margin.interface';
 import { PdfPageFormat } from './paper.dto';
 
+export type ExecutionMode = 'sync' | 'background';
+
 export default class PdfOptions {
   title?: string;
   url?: string;
@@ -13,5 +15,6 @@ export default class PdfOptions {
   outputType?: 'pdf' | 'jpeg' | 'png' = 'pdf';
   emulateMedia?: 'screen' | 'print';
   download?: boolean = false;
+  executionMode?: ExecutionMode;
   data?: any;
 }

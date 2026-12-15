@@ -11,12 +11,10 @@ import { ProductService } from './product.service';
 import { ApiTags } from '@nestjs/swagger';
 import { generatePDF } from 'src/helper/pdf.helper';
 import { Request, Response } from 'express';
-import { Workbook } from 'exceljs';
 import { formatDecimal } from 'src/helper/utils.helper';
 import { CodBarDto } from './dto/codbar.dto';
 import { SizePrint } from 'src/common/enums/size.enum';
 import {
-  sendExcelResponse,
   sendPdfResponse,
 } from 'src/handlers/pdf-response.handler';
 import { getSignedUrlFromS3 } from 'src/helper/s3.helper';
@@ -24,7 +22,7 @@ import { getSignedUrlFromS3 } from 'src/helper/s3.helper';
 @ApiTags('Product')
 @Controller('product')
 export class ProductController {
-  constructor(private readonly productService: ProductService) {}
+  constructor(private readonly productService: ProductService) { }
 
   @Post('pdf/reports')
   async pdfReport(@Req() req: Request, @Res() res: Response) {
@@ -42,37 +40,7 @@ export class ProductController {
       sendPdfResponse({ res, buffer, fileName: data.title });
     } catch (error) {
       throw new HttpException(
-        error.message || 'Error al generar el PDF',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Post('excel')
-  async excel(@Res() res: Response) {
-    try {
-      const fileName = 'PRODUCTO';
-
-      const workbook = new Workbook();
-      const worksheet = workbook.addWorksheet('Mi Hoja');
-
-      worksheet.columns = [
-        { header: 'Nombre', key: 'name', width: 30 },
-        { header: 'Edad', key: 'age', width: 10 },
-        { header: 'Email', key: 'email', width: 50 },
-      ];
-
-      for (let i = 0; i < 1000; i++) {
-        worksheet.addRow({ name: 'Juan Pérez', age: 30, email: 'juan@example.com' });
-        worksheet.addRow({ name: 'María López', age: 25, email: 'maria@example.com' });
-      }
-
-      const buffer: ArrayBuffer = await workbook.xlsx.writeBuffer();
-
-      sendExcelResponse({ res, buffer, fileName });
-    } catch (error) {
-      throw new HttpException(
-        error.message || 'Error al generar el Excel',
+        (error as Error).message || 'Error al generar el PDF',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -86,7 +54,7 @@ export class ProductController {
       res.json({ url });
     } catch (error) {
       throw new HttpException(
-        error.message || 'Error al generar el PDF',
+        (error as Error).message || 'Error al generar el PDF',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -110,7 +78,7 @@ export class ProductController {
       sendPdfResponse({ res, buffer, fileName: data.title });
     } catch (error) {
       throw new HttpException(
-        error.message || 'Error al generar el PDF',
+        (error as Error).message || 'Error al generar el PDF',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
